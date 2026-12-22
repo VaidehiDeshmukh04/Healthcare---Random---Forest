@@ -1,6 +1,7 @@
 import math
 import os
 import pickle
+from pathlib import Path
 
 import pandas as pd
 from flask import Flask, render_template_string, request
@@ -8,8 +9,24 @@ from flask import Flask, render_template_string, request
 app = Flask(__name__)
 
 # Only load pickle files you trust: loading one can run code
-MODEL_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "random.pkl")
-with open(MODEL_PATH, "rb") as f:
+BASE_DIR = Path(__file__).resolve().parent
+
+
+def find_model():
+    """Use random.pkl, or else the only .pkl file next to app.py."""
+    preferred = BASE_DIR / "random.pkl"
+    if preferred.is_file():
+        return preferred
+    others = sorted(BASE_DIR.glob("*.pkl"))
+    if len(others) == 1:
+        return others[0]
+    files = ", ".join(sorted(p.name for p in BASE_DIR.iterdir()))
+    raise FileNotFoundError(
+        f"Model file not found. Add random.pkl beside app.py. Files there now: {files}"
+    )
+
+
+with open(find_model(), "rb") as f:
     model = pickle.load(f)
 
 # A value's position in its list is the number sent to the model (LabelEncoder order).
